@@ -9,7 +9,7 @@ test("server captures primary context, isolates sessions, evicts old snapshots a
   let capture: ((event: SessionContext) => Promise<void>) | undefined;
   let report: ((input: { sessionID: string }) => Promise<Report>) | undefined;
   let disposed = 0;
-  const registration = { dispose: async () => { disposed++; } };
+  const registration = { dispose: async () => { disposed++; }, events: { emit: async () => {} } };
   // This is the external OpenCode host boundary; analysis and tokenization are real.
   const host = {
     session: { hook: async (name: string, callback: typeof capture) => {

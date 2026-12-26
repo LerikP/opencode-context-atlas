@@ -30,7 +30,7 @@ export const screenshotSnapshot: Snapshot = {
 export default Plugin.define({
   id: "context-atlas.server",
   async setup(context) {
-    const registration = await context.rpc.register(atlasRpc, {
+    const registration = await context.rpc.register({ ...atlasRpc, methods: { report: atlasRpc.methods.report }, events: {} }, {
       async report({ sessionID }) { return { sessionID, snapshot: screenshotSnapshot, limit: 200000 }; },
     });
     return () => registration.dispose();

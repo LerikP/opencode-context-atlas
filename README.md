@@ -4,6 +4,9 @@ A Claude Code-inspired **context map for OpenCode v2 — terminal and Rune Deskt
 context window, then drill into the actual rules, skills, tool definitions and
 messages behind the numbers.
 
+Integrating another OpenCode client? The [Atlas SDK](#client-sdk) exposes
+usage, category estimates, source previews and snapshot notifications.
+
 ![Context Atlas with default Nerd Font icons, category usage and the Symbols switch](docs/screenshot-overview-nerd-font.png)
 
 **Nerd Font icons are the default.** Select a Nerd Font Mono in your terminal,
@@ -61,7 +64,7 @@ to open the full inspector shown above.
 ## Install
 
 - **Terminal (TUI):** OpenCode **2.2.0 or newer**.
-- **Rune Desktop (Atlas 0.3.0):** OpenCode **2.6.x** with the Psychoscript
+- **Rune Desktop (Atlas 0.3.0+):** OpenCode **2.6.x** with the Psychoscript
   plugin contract **1.15** or newer (checked on **2.6.6**).
 - **Legacy Electron Desktop:** [pin Atlas `v0.2.4`](#pin-a-release) (tested on
   Desktop **2.2.6**). The [OpenCode 2.6.6 loader](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin/module.ts#L189-L195)
@@ -345,16 +348,89 @@ is counted before truncating previews. It never writes prompt text to disk,
 logs it, or sends it to another service. The inspector deliberately exposes the
 captured source text to the local user.
 
+## Client SDK
+
+Atlas 0.4.0 ships an ESM client with TypeScript declarations. Install the same
+Atlas package in your integration and on the OpenCode v2 server running the
+session. The client entry loads neither Solid nor OpenTUI. Reuse the host's
+authenticated `@opencode/client` promise client and the OpenCode session ID.
+Pass the exact `session.location.directory` on the server, including for remote
+sessions. A new server or a different location has its own in-memory cache.
+
+```ts
+import { createAtlasClient, windowMap } from "opencode-context-atlas/client"
+
+const atlas = createAtlasClient(openCodeClient)
+const target = { sessionID: session.id, directory: session.location.directory }
+const { apiVersion } = await atlas.capabilities(target) // 1
+const { usage, snapshot } = await atlas.summary(target)
+const cells = windowMap(snapshot, snapshot?.limit ?? null, 100)
+
+// Refresh from summary when the captured request changes.
+const unsubscribe = atlas.onSnapshot(target, () => invalidateContextPanel())
+// Call unsubscribe() when switching sessions or disposing the panel.
+```
+
+The RPC namespace is `context-atlas`. The client validates replies, checks the
+session ID and accepts an optional `signal` on each target. On a cold server,
+wait for `context-atlas.server` to become active in `client.plugin.list({ location })`.
+An unavailable plugin or an unknown method rejects the call. A successful response
+with `snapshot: null` means there is no capture for this session.
+
+| Method | Result |
+| --- | --- |
+| `capabilities({ directory })` | API version, method names and event names |
+| `summary(target)` | Usage headline and latest estimated input by category, without source names or previews |
+| `summary({ ...target, includeSources: true })` | Also includes source IDs, names, categories, counts and truncation flags |
+| `source({ ...target, capturedAt, id })` | One bounded preview in `entry`, or `entry: null` if the capture changed, expired or lacks that ID |
+| `report(target)` | Original inspector response with all previews, coverage notes and the captured model's limit |
+
+`usage.reported` distinguishes OpenCode usage from the fallback estimate.
+`usage` can be null when neither is available. The snapshot and usage can
+refer to different models. Use `usage.limit` for the headline and
+`snapshot.limit` for the map. A missing limit stays null.
+
+The `snapshot.updated` event carries only `sessionID` and `capturedAt`. It
+fires when a request is assembled, before the provider reports that step's
+usage. Read once on open and refresh after turn completion, undo or reconnect
+as well. The SDK filters by directory and session. Discard late results when
+switching sessions or servers.
+
+Fetch text only when someone opens a source. Treat previews as sensitive
+plain text and keep them out of telemetry, logs and persistent stores.
+
+```ts
+const details = await atlas.summary({ ...target, includeSources: true })
+const capture = details.snapshot
+const selected = capture?.sources?.[0]
+if (capture && selected) {
+  const { entry } = await atlas.source({ ...target, capturedAt: capture.capturedAt, id: selected.id })
+  if (entry) showPlainText(entry.preview)
+}
+```
+
+The package also exports the schemas, types, `atlasRpc` definition, category
+metadata and map helpers from `/client`. An ACP-only connection cannot call
+OpenCode plugin RPCs directly. The host needs access to the same OpenCode server
+or a bridge. Atlas opens no additional listener.
+
 ## Development
 
 Use Node.js 22+ and Bun (tested with Bun 1.4.2):
 
 ```sh
 npm ci
+npm run bundle
 npm run typecheck
 npm test
 npm run preview
 ```
+
+`test:core` exercises the shipped client against the registered plugin through
+the OpenCode SDK with a test transport. To run the optional end-to-end check,
+set `OPENCODE_V2_BINARY` to an absolute OpenCode v2 CLI path and run
+`npm run test:integration`. It uses the isolated demo workspace and loopback
+provider to verify token usage, events and source retrieval.
 
 `test:core` checks attribution, token conservation, bounded previews, session
 isolation, grid allocation and the shell installer (with Node.js/npm/Bun absent
@@ -389,7 +465,7 @@ tags only, verifies the version against `package.json` and both root versions in
 Only after these pass does it create a GitHub Release with generated notes and
 a version-pinned installation command. No npm publication or separate build is
 needed for installation: the tagged Git package ships the server TypeScript
-entry and prebuilt TUI/GUI bundles. Run `npm run bundle` before committing a release.
+entry, client JS and declarations, and prebuilt TUI/GUI bundles. Run `npm run bundle` before committing a release.
 
 The combined build script is named `bundle` deliberately. A script named `build`
 triggers npm's Git dependency preparation even when bundles are already committed.
@@ -401,11 +477,11 @@ To prepare a release, update the package, lockfile and `dist/rune/plugin.toml` v
 that change, then create and push its matching tag:
 
 ```sh
-npm version 0.3.0 --no-git-tag-version
-# Set version = "0.3.0" in dist/rune/plugin.toml as well.
+npm version 0.4.0 --no-git-tag-version
+# Set version = "0.4.0" in dist/rune/plugin.toml as well.
 # Review, commit and push the version change before tagging.
-git tag -a v0.3.0 -m 'Context Atlas v0.3.0'
-git push origin v0.3.0
+git tag -a v0.4.0 -m 'Context Atlas v0.4.0'
+git push origin v0.4.0
 ```
 
 The workflow's manual **Run workflow** action validates the supplied tag against

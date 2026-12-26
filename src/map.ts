@@ -1,4 +1,4 @@
-import type { Snapshot } from "./report.ts";
+import type { Snapshot, Summary } from "./report.ts";
 
 export const categoryKeys = [
   "system", "rules", "skills", "loaded", "tools", "mcp", "messages", "results", "reasoning", "other",
@@ -44,13 +44,19 @@ export function cellSymbol(cell: Cell, mode: unknown = "nerd-font", surface: "ma
   return surface === "sidebar" ? "━" : "▪";
 }
 
-export function windowMap(snapshot: Snapshot | null, limit: number | null, cells: number): Cell[] {
+export function categoryTotals(snapshot: Snapshot) {
+  const totals = new Map<Category, number>();
+  for (const { category, tokens } of snapshot.entries) totals.set(category, (totals.get(category) ?? 0) + tokens);
+  return categoryKeys.map((category) => ({ category, tokens: totals.get(category) ?? 0 }));
+}
+
+export function windowMap(snapshot: Snapshot | Summary["snapshot"], limit: number | null, cells: number): Cell[] {
   const count = Math.max(0, Math.min(1000, Math.floor(cells)));
   if (!snapshot || !limit || limit <= 0) return Array<Cell>(count).fill("unknown");
-  const total = snapshot.entries.reduce((sum, entry) => sum + entry.tokens, 0);
+  const groups = "categories" in snapshot ? snapshot.categories : categoryTotals(snapshot);
+  const total = groups.reduce((sum, entry) => sum + entry.tokens, 0);
   const denominator = Math.max(limit, total);
-  const weights = categoryKeys.map((key) => ({ key: key as Cell,
-    weight: snapshot.entries.filter((entry) => entry.category === key).reduce((sum, entry) => sum + entry.tokens, 0) }));
+  const weights = groups.map(({ category, tokens }) => ({ key: category as Cell, weight: tokens }));
   weights.push({ key: "free", weight: Math.max(0, limit - total) });
   const allocation = weights.map(({ key, weight }) => {
     const exact = weight / denominator * count;

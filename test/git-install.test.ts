@@ -39,6 +39,7 @@ test("Git installation ships every entry without spawning npm to prepare the pac
     for (const entry of Object.values(manifest.exports) as string[]) {
       await access(join(installed, entry));
     }
+    await access(join(installed, manifest.exports["./client"].replace(/\.js$/, ".d.ts")));
     const gui = join(installed, manifest.exports["./gui-experimental"]);
     assert.ok(gui.endsWith("plugin.toml"));
     const toml = await readFile(gui, "utf8");

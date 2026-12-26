@@ -1,12 +1,13 @@
 {
   "name": "opencode-context-atlas",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A Claude Code-inspired context map for OpenCode v2",
   "type": "module",
   "license": "MIT",
   "repository": "github:LerikP/opencode-context-atlas",
   "exports": {
     ".": "./src/index.ts",
+    "./client": "./dist/client/client.js",
     "./tui": "./dist/tui.js",
     "./gui-experimental": "./dist/rune/plugin.toml"
   },
@@ -22,11 +23,13 @@
     "build:tui": "node scripts/build-tui.mjs",
     "build:gui": "esbuild src/rune.cjs --bundle --format=cjs --target=es2021 --external:@opencode/* --outfile=dist/rune/init.js",
     "build:electron": "vite build",
-    "bundle": "npm run build:tui && npm run build:gui",
+    "build:client": "tsc -p tsconfig.client.json",
+    "bundle": "npm run build:client && npm run build:tui && npm run build:gui",
     "prepublishOnly": "npm run bundle",
     "test": "npm run test:core && npm run test:tui && npm run test:gui",
     "test:gui": "vitest run",
     "test:core": "tsx --test test/*.test.ts",
+    "test:integration": "node --import tsx dev/verify-client.ts",
     "test:tui": "bun test --preload @opentui/solid/preload test/*.test.tsx",
     "typecheck": "tsc --noEmit",
     "demo": "tsx dev/runtime.ts",
@@ -64,6 +67,11 @@
     "@opentui/core": ">=0.7.0",
     "@opentui/solid": ">=0.7.0",
     "solid-js": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@opentui/core": { "optional": true },
+    "@opentui/solid": { "optional": true },
+    "solid-js": { "optional": true }
   },
   "overrides": {
     "glob": "14.0.3",

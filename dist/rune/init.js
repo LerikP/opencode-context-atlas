@@ -54,15 +54,18 @@ function cellSymbol(cell, mode = "nerd-font", surface = "map") {
   if (mode === "nerd-font") return nerdSymbols[cell];
   return surface === "sidebar" ? "\u2501" : "\u25AA";
 }
+function categoryTotals(snapshot) {
+  const totals = /* @__PURE__ */ new Map();
+  for (const { category, tokens } of snapshot.entries) totals.set(category, (totals.get(category) ?? 0) + tokens);
+  return categoryKeys.map((category) => ({ category, tokens: totals.get(category) ?? 0 }));
+}
 function windowMap(snapshot, limit, cells) {
   const count = Math.max(0, Math.min(1e3, Math.floor(cells)));
   if (!snapshot || !limit || limit <= 0) return Array(count).fill("unknown");
-  const total = snapshot.entries.reduce((sum, entry) => sum + entry.tokens, 0);
+  const groups = "categories" in snapshot ? snapshot.categories : categoryTotals(snapshot);
+  const total = groups.reduce((sum, entry) => sum + entry.tokens, 0);
   const denominator = Math.max(limit, total);
-  const weights = categoryKeys.map((key) => ({
-    key,
-    weight: snapshot.entries.filter((entry) => entry.category === key).reduce((sum, entry) => sum + entry.tokens, 0)
-  }));
+  const weights = groups.map(({ category, tokens }) => ({ key: category, weight: tokens }));
   weights.push({ key: "free", weight: Math.max(0, limit - total) });
   const allocation = weights.map(({ key, weight }) => {
     const exact = weight / denominator * count;

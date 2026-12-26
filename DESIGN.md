@@ -60,8 +60,29 @@ Rune supplies session usage and model limits; the TUI uses `src/usage.ts`.
 of Solid, Zod and the host. The map retains
 the captured input's original estimates and model limit.
 RPC is the
-actual cross-process boundary; one shared, validated schema describes its report.
+actual cross-process boundary. The server and clients share the schemas in
+`src/report.ts`.
 There is no filesystem cache and no provider proxy in production.
+
+## External clients
+
+The `/client` entry targets an existing OpenCode promise client. TypeScript emits
+ESM and declarations into `dist/client` without importing a plugin host, Solid,
+OpenTUI or the tokenizer at runtime. Scope RPCs and event subscriptions to the
+selected server, session and directory. API version 1 keeps the original
+`report` response for TUI and Desktop and adds three methods.
+
+- `capabilities` identifies the contract and lists supported methods and events.
+- `summary` combines the latest capture with usage read from the active session
+  context. The server applies the same compaction, undo and model rules as the
+  TUI. Source metadata is opt-in. The summary never includes preview text.
+- `source` reads one entry by session, capture timestamp and entry ID. Timestamps
+  increase within a plugin instance, even for requests captured in one millisecond.
+  A stale request cannot resolve to a newer entry with the same name.
+
+The ephemeral `snapshot.updated` event carries the session ID and capture timestamp.
+Consumers refresh on turn completion as well, since the capture happens before
+provider usage arrives. Delivery failures cannot invalidate a successful capture.
 
 ## Limits
 
