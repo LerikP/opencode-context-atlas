@@ -72,8 +72,10 @@ jobs:
             --target "$RELEASE_COMMIT" \
             --title "Context Atlas $RELEASE_TAG" \
             --generate-notes \
-            --notes "Install this version (OpenCode v2 ≥ 2.2.0; no separate Node.js required):
+            --notes "Context Atlas supports the OpenCode v2 terminal (2.2.0+) and Rune Desktop (2.6.x, Psychoscript contract 1.15+). For legacy Electron Desktop, pin Atlas v0.2.4.
+
+          Install this version (no separate Node.js required):
 
           \`opencode plugin add github:${GH_REPO}#${RELEASE_TAG}\`
 
-          Restart OpenCode, send one message, and open \`/context\`."
+          Restart OpenCode, enable Context Atlas in Desktop when prompted, send one message, and open \`/atlas\`."

@@ -1,0 +1,13 @@
+id = "context-atlas"
+name = "Context Atlas"
+version = "0.3.0"
+contract = "1.15"
+description = "Inspect the last captured request, its token estimates and source text."
+entry = "init.js"
+capabilities = ["server-rpc"]
+
+[[stores]]
+name = "symbols"
+
+[[stores]]
+name = "header"

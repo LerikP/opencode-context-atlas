@@ -1,6 +1,6 @@
 {
   "name": "opencode-context-atlas",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "A Claude Code-inspired context map for OpenCode v2",
   "type": "module",
   "license": "MIT",
@@ -8,7 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./tui": "./dist/tui.js",
-    "./gui-experimental": "./dist/gui-experimental.cjs"
+    "./gui-experimental": "./dist/rune/plugin.toml"
   },
   "files": [
     "src",
@@ -20,7 +20,8 @@
   ],
   "scripts": {
     "build:tui": "node scripts/build-tui.mjs",
-    "build:gui": "vite build",
+    "build:gui": "esbuild src/rune.cjs --bundle --format=cjs --target=es2021 --external:@opencode/* --outfile=dist/rune/init.js",
+    "build:electron": "vite build",
     "bundle": "npm run build:tui && npm run build:gui",
     "prepublishOnly": "npm run bundle",
     "test": "npm run test:core && npm run test:tui && npm run test:gui",
@@ -30,7 +31,7 @@
     "typecheck": "tsc --noEmit",
     "demo": "tsx dev/runtime.ts",
     "demo:desktop": "tsx dev/runtime.ts --desktop",
-    "demo:screenshots": "npm run build:gui && tsx dev/runtime.ts --desktop --screenshots",
+    "demo:screenshots": "npm run build:electron && tsx dev/runtime.ts --desktop --screenshots",
     "preview": "bun --preload @opentui/solid/preload dev/preview.tsx"
   },
   "dependencies": {
@@ -43,6 +44,7 @@
     "@npmcli/arborist": "9.4.0",
     "pacote": "21.5.1",
     "effect": "4.0.1",
+    "esbuild": "0.28.2",
     "@babel/core": "^7.28.0",
     "@babel/preset-typescript": "^7.27.1",
     "@opentui/core": "0.7.0",

@@ -1,6 +1,6 @@
 # Context Atlas
 
-A Claude Code-inspired **context map for OpenCode v2 — terminal and Desktop**. See what occupies your
+A Claude Code-inspired **context map for OpenCode v2 — terminal and Rune Desktop**. See what occupies your
 context window, then drill into the actual rules, skills, tool definitions and
 messages behind the numbers.
 
@@ -60,31 +60,36 @@ to open the full inspector shown above.
 
 ## Install
 
-Atlas **0.2.4** requires **OpenCode v2, version 2.2.0 or newer**, for both the
-terminal and Desktop. Atlas 0.1.x targets the older terminal API.
-OpenCode 1 is not supported.
+- **Terminal (TUI):** OpenCode **2.2.0 or newer**.
+- **Rune Desktop (Atlas 0.3.0):** OpenCode **2.6.x** with the Psychoscript
+  plugin contract **1.15** or newer (checked on **2.6.6**).
+- **Legacy Electron Desktop:** [pin Atlas `v0.2.4`](#pin-a-release) (tested on
+  Desktop **2.2.6**). The [OpenCode 2.6.6 loader](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/core/src/plugin/module.ts#L189-L195)
+  skips that release's `.cjs` GUI even for remote plugins. This does not affect the TUI.
+
+Atlas 0.1.x targets the older terminal API. OpenCode 1 is not supported.
 
 ### Desktop
 
-The package includes a Desktop entry using OpenCode 2.2.0's experimental GUI API
-(`./gui-experimental`). Install the package on the server used by Desktop, restart
-Desktop, and send a message to capture a request. Open **`/context`**, **`/atlas`**,
+Install the package on the server used by Rune Desktop, then restart the server
+and Desktop. Enable **Context Atlas** when prompted. Its only requested capability,
+`server-rpc`, lets the panel fetch the report from the session's server.
+Send a message to capture a request. Open **`/atlas`**, **`/context`**,
 the **Inspect context · Atlas** palette command, or **+ → Context Atlas** in the
 session's side panel.
 
 Atlas opens as a side-panel tab with a colored context map, category totals,
 source lists and text previews. Click a category or cell, then a source.
-**Back** or **Escape** returns one level; **Refresh** fetches the latest snapshot.
+**Back** or **Escape** with panel focus returns one level; **Refresh** fetches the latest snapshot.
 The panel follows the selected session and its server. Its headline matches
 OpenCode usage; the captured-input estimate and difference are shown separately.
-**Symbols** in the panel header, or **s** while the
-panel has focus, cycles **Blocks → Unicode → Nerd Font**, updating both the map
+**Symbols** in the panel header cycles **Blocks → Unicode → Nerd Font**, updating both the map
 and category icons. Nerd Font is the default, as in the TUI. The choice is saved
 in Desktop plugin storage, independently of the terminal preference. For Nerd
 Font mode, choose an installed Nerd Font Mono as Desktop's monospace font;
 Unicode and Blocks work without it.
 
-**Header indicator: On/Off** in the Atlas panel optionally adds **Atlas · 54%**
+**Header: On/Off** in the Atlas panel optionally adds **Atlas · 54%**
 with a small usage ring beside Desktop's built-in context indicator. The percentage
 uses the same usage total and model limit as OpenCode. Without reported usage,
 it falls back to a clearly marked estimate, such as **Atlas · ~51%**. It is **off
@@ -94,11 +99,9 @@ is unknown, the indicator shows **Atlas · —**, not zero.
 Disabled indicators and inactive session headers make no Atlas RPC
 requests. Desktop's built-in indicator remains available.
 
-The GUI is built against SDK 2.2.0 and covered by DOM integration tests.
-On Desktop 2.2.6, the real capture/RPC path, `/atlas`, source previews, Escape,
-Back and Refresh have also been exercised with the isolated local provider.
+Rune loads `dist/rune/plugin.toml` via `./gui-experimental`.
 
-#### Desktop screenshots
+#### Legacy Electron Desktop screenshots
 
 Captured in OpenCode Desktop 2.2.6 with illustrative demo data. The source
 previews, token estimates and provider usage are curated screenshot fixtures.
@@ -313,7 +316,8 @@ of instruction blocks relies on OpenCode's prompt markers.
 
 **The main total and percentage match OpenCode**, in both Desktop and TUI:
 `input + output + reasoning + cache.read + cache.write`. Atlas uses the SDK's
-`lastAssistantWithUsage`, selecting a message after the last completed compaction
+`lastAssistantWithUsage` in the TUI and Rune's session usage in Desktop, selecting
+a message after the last completed compaction
 and before the undo boundary, and looks up that message's model in the session's
 location catalog. A missing model limit stays unknown; the captured request's
 model limit is not substituted for it. Reported usage remains available even
@@ -356,7 +360,9 @@ npm run preview
 isolation, grid allocation and the shell installer (with Node.js/npm/Bun absent
 from the installer's `PATH`). `test:tui` uses the real OpenTUI renderer for
 keyboard navigation, mouse inspection, resizing, refresh and session switching.
-`test:gui` uses Solid DOM rendering with a simulated Desktop host to check local
+`test:core` also runs the shipped Rune entry against a simulated host to check
+RPC routing, stale responses, navigation and settings. `test:gui` uses Solid
+DOM rendering with a simulated legacy Electron host to check local
 commands, source navigation, text escaping, server/session changes and RPC errors.
 
 The scoped npm override for `@opentui/solid` replaces its exact Solid 1.9.12 peer
@@ -391,14 +397,15 @@ OpenCode's embedded installer cannot run that nested npm command, causing
 `git dep preparation failed` and `Unrecognized flag` errors. Git installation
 is tested with the real npm Git fetcher and no external npm CLI.
 
-To prepare a release, update the package version and lockfile, commit and push
+To prepare a release, update the package, lockfile and `dist/rune/plugin.toml` versions, commit and push
 that change, then create and push its matching tag:
 
 ```sh
-npm version 0.2.4 --no-git-tag-version
+npm version 0.3.0 --no-git-tag-version
+# Set version = "0.3.0" in dist/rune/plugin.toml as well.
 # Review, commit and push the version change before tagging.
-git tag -a v0.2.4 -m 'Context Atlas v0.2.4'
-git push origin v0.2.4
+git tag -a v0.3.0 -m 'Context Atlas v0.3.0'
+git push origin v0.3.0
 ```
 
 The workflow's manual **Run workflow** action validates the supplied tag against
@@ -425,20 +432,19 @@ The local default binary path is
 `../opencode-v2-context-atlas/node_modules/@opencode/cli-darwin-arm64/bin/opencode`.
 No shell profile or normal OpenCode installation is modified.
 
-### Desktop demo and screenshots
+### Desktop demo and legacy screenshots
 
 On macOS with `/Applications/OpenCode.app` installed:
 
 ```sh
-npm run demo:desktop      # Real capture hook and a deterministic local provider
-npm run demo:screenshots  # Build the GUI and use curated screenshot data
+npm run demo:desktop      # Rune: real capture hook and a deterministic local provider
+npm run demo:screenshots  # Electron only: build the legacy GUI and use curated data
 ```
 
 Run one demo at a time; quit the demo application before starting it again.
 For another installation, set `OPENCODE_V2_BINARY` to the Desktop executable.
-The launcher sets `OPENCODE_DESKTOP_TEST_ROOT` to `.dev/runtime`, isolating the
-Desktop profile as well as server data/config/cache. `HOME` or Chromium's
-`--user-data-dir` alone does not isolate the packaged Desktop application.
+The launcher sets HOME and XDG paths under `.dev/runtime`. The legacy Electron
+demo also uses `OPENCODE_DESKTOP_TEST_ROOT` to isolate the Desktop profile.
 
 Choose a project in the demo window, send one message to the **Atlas Demo** model,
 then run `/atlas`. The screenshot mode has a 200k context window, a 101k estimate,

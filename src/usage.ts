@@ -2,13 +2,8 @@ import { lastAssistantWithUsage } from "@opencode/client/solid";
 import type { LocationRef } from "@opencode/client";
 import type { Data } from "@opencode/plugin/tui/context";
 import { createMemo, createResource, type Accessor } from "solid-js";
-import type { Report } from "./report.ts";
-
-export interface ContextUsage {
-  total: number;
-  limit: number | null;
-  model: string;
-}
+import type { ContextUsage } from "./summary.ts";
+export { usageSummary, type ContextUsage } from "./summary.ts";
 
 /** The same message selection, token sum and model catalog rules as OpenCode. */
 export function useUsage(data: Accessor<Pick<Data, "session" | "location">>, sessionID: Accessor<string>,
@@ -41,17 +36,4 @@ export function useUsage(data: Accessor<Pick<Data, "session" | "location">>, ses
     };
   });
   return { usage, refresh: () => { void refetch(); } };
-}
-
-/** Keep the observed total separate from the estimate; never scale source counts. */
-export function usageSummary(report: Report | null, reported?: ContextUsage | null) {
-  const snapshot = report?.snapshot;
-  const value = reported ?? (snapshot ? { total: snapshot.total, model: snapshot.model, limit: report?.limit ?? null } : null);
-  if (!value) return null;
-  const modelMismatch = !!reported && !!snapshot && reported.model !== snapshot.model;
-  return { ...value, reported: !!reported,
-    percentage: value.limit ? Math.round(value.total / value.limit * 100) : null,
-    difference: reported && snapshot && !modelMismatch ? reported.total - snapshot.total : null,
-    modelMismatch,
-  };
 }

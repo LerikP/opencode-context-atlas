@@ -2,7 +2,7 @@
 
 ## Experience
 
-A Claude Code-inspired context map, targeting OpenCode 2.2.0. `/context`
+A Claude Code-inspired context map for the OpenCode v2 TUI and Rune Desktop. `/context`
 (alias `/atlas`) and a clickable sidebar indicator open the same centered
 dialog. A colored cell map and category legend sit above a scrollable inspector.
 Select a category to see individual sources; select a source to read its captured
@@ -50,13 +50,14 @@ dialog and sidebar consume it. Tests assert fixed grid size, free capacity,
 unknown limits, rounding and overflow. It has no interchangeable adapters.
 
 The server adapter owns OpenCode hooks, model/MCP metadata and a bounded in-memory
-LRU. The TUI adapter owns lifecycle, RPC, focus, themes and commands. The Desktop
-adapter (`src/gui.tsx`) registers a side panel and local commands through the
-experimental GUI API. It shares the report schema, map allocation and server RPC,
-scopes requests to the selected server/location, and renders previews as plain text.
-Its Solid DOM bundle is built with the SDK's Vite plugin; host modules stay external.
-`src/usage.ts` shares SDK usage selection, location-scoped catalog loading and
-headline/fallback rules between the Desktop and TUI adapters. The map retains
+LRU. The TUI adapter owns lifecycle, RPC, focus, themes and commands. Rune Desktop
+loads `dist/rune/plugin.toml` and the Psychoscript bundle built from `src/rune.cjs`.
+The panel and header share one in-memory report per window. `Server.RpcAsync`
+targets the routed server and directory; the adapter checks the response envelope,
+session and request generation before drawing native nodes with plain-text previews.
+Rune supplies session usage and model limits; the TUI uses `src/usage.ts`.
+`src/summary.ts` and `src/map.ts` keep headline and allocation rules independent
+of Solid, Zod and the host. The map retains
 the captured input's original estimates and model limit.
 RPC is the
 actual cross-process boundary; one shared, validated schema describes its report.
@@ -76,9 +77,10 @@ built-in context contribution. Do not replace the entire sidebar.
 ## Verification
 
 Pure behavioral tests; TypeScript against pinned SDK 2.2.0; OpenTUI renderer tests
-and GUI DOM integration tests with a simulated host/RPC. The isolated demo's
+and simulated Rune host/RPC tests of the shipped entry. The legacy Electron adapter
+(`src/gui.tsx`) retains its DOM tests and screenshot fixture. The isolated demo's
 local deterministic test provider supports manual terminal and Desktop checks.
 Desktop 2.2.6 has been exercised with the real capture/RPC path, slash command,
 source navigation, Escape, Back and Refresh. Screenshot mode replaces only the
-server report with curated, labelled fixture data. The Desktop launcher uses
+server report with curated, labelled fixture data. The Electron launcher uses
 `OPENCODE_DESKTOP_TEST_ROOT` to isolate the profile and server state.
