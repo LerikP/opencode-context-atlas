@@ -2,6 +2,7 @@ import type { RpcApi } from "@opencode/client";
 import { atlasRpc } from "./rpc.ts";
 import { type Capabilities, type Report, type SnapshotUpdated, type Source, type Summary } from "./report.ts";
 export * from "./report.ts";
+export * from "./acp.ts";
 export * from "./summary.ts";
 export { categoryTotals, cellSymbol, windowMap, type Cell, type SymbolMode } from "./map.ts";
 export { atlasRpc };

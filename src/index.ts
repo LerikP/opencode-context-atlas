@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin";
 import { getEncoding } from "js-tiktoken";
+import { publishCapture } from "./acp/publish.ts";
 import { analyze } from "./analyze.ts";
 import { atlasRpc } from "./rpc.ts";
 import { readUsage, summarize } from "./server-summary.ts";
@@ -59,6 +60,7 @@ export default Plugin.define({
         lastCapture = snapshot.capturedAt;
         cache.delete(event.sessionID);
         cache.set(event.sessionID, snapshot);
+        publishCapture(event.sessionID, snapshot);
         while (cache.size > 8) cache.delete(cache.keys().next().value!);
       } catch {
         // Introspection must not prevent a model call. Do not retain a stale

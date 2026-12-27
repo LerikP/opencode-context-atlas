@@ -40,6 +40,9 @@ test("Git installation ships every entry without spawning npm to prepare the pac
       await access(join(installed, entry));
     }
     await access(join(installed, manifest.exports["./client"].replace(/\.js$/, ".d.ts")));
+    const acp = join(installed, manifest.bin["context-atlas-acp"]);
+    assert.match(await readFile(acp, "utf8"), /^#!\/usr\/bin\/env node\n/);
+    await access(join(installed, "dist/client/acp/bridge.js"));
     const gui = join(installed, manifest.exports["./gui-experimental"]);
     assert.ok(gui.endsWith("plugin.toml"));
     const toml = await readFile(gui, "utf8");

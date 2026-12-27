@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const desktop = process.argv.includes("--desktop");
 const screenshots = process.argv.includes("--screenshots");
+const acp = process.argv.includes("--atlas-acp");
 const sandbox = resolve(root, ".dev/runtime");
 const home = resolve(sandbox, "home");
 const workspace = resolve(sandbox, "workspace");
@@ -61,7 +62,7 @@ if (!address || typeof address === "string") throw new Error("Missing fixture pr
 
 await writeFile(resolve(config, "opencode.json"), JSON.stringify({
   $schema: "https://opencode.ai/config.json",
-  plugins: ["-opencode.config.compatibility", plugin], update: "disable", model: "atlas/atlas-demo",
+  plugins: ["-opencode.config.compatibility", ...(acp ? [] : [plugin])], update: "disable", model: "atlas/atlas-demo",
   providers: { atlas: { name: "Atlas local fixture", env: ["ATLAS_TEST_KEY"],
     package: "@opencode/ai/providers/openai-compatible", settings: { baseURL: `http://127.0.0.1:${address.port}/v1` },
     models: { "atlas-demo": { name: "Atlas Demo", limit: { context: screenshots ? 200000 : 64000, output: 4096 }, capabilities: { tools: true } } },
@@ -99,7 +100,8 @@ if (!args.length && !desktop) {
   if (!sessionID) { provider.close(); throw new Error("Demo session ID missing"); }
   args = ["--standalone", "--session", sessionID, "--prompt", "Inspect the local fixture"];
 }
-const child = spawn(binary, args, {
+const launcher = [resolve(root, "dist/client/acp/cli.js"), "--with-plugin", "--opencode", binary];
+const child = spawn(acp ? process.execPath : binary, acp ? launcher : args, {
   cwd: workspace, stdio: "inherit", env: environment,
 });
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => child.kill(signal));

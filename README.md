@@ -6,6 +6,7 @@ messages behind the numbers.
 
 Integrating another OpenCode client? The [Atlas SDK](#client-sdk) exposes
 usage, category estimates, source previews and snapshot notifications.
+For ACP clients, use the [Atlas ACP launcher](#agent-client-protocol) and `/atlas`.
 
 ![Context Atlas with default Nerd Font icons, category usage and the Symbols switch](docs/screenshot-overview-nerd-font.png)
 
@@ -350,7 +351,7 @@ captured source text to the local user.
 
 ## Client SDK
 
-Atlas 0.4.0 ships an ESM client with TypeScript declarations. Install the same
+Atlas has shipped an ESM client with TypeScript declarations since 0.4.0. Install the same
 Atlas package in your integration and on the OpenCode v2 server running the
 session. The client entry loads neither Solid nor OpenTUI. Reuse the host's
 authenticated `@opencode/client` promise client and the OpenCode session ID.
@@ -410,9 +411,84 @@ if (capture && selected) {
 ```
 
 The package also exports the schemas, types, `atlasRpc` definition, category
-metadata and map helpers from `/client`. An ACP-only connection cannot call
-OpenCode plugin RPCs directly. The host needs access to the same OpenCode server
-or a bridge. Atlas opens no additional listener.
+metadata and map helpers from `/client`. For an ACP connection, use the launcher below.
+
+## Agent Client Protocol
+
+Starting in Atlas 0.5.0, the experimental `context-atlas-acp` launcher wraps the stock OpenCode v2 ACP
+agent. It adds a chat command and a read-only extension for client plugins.
+Use the launcher and server plugin from the same Atlas version.
+
+### Try it in T3 Code or Paseo
+
+1. Install Node.js 22+ and OpenCode v2, then install the launcher from the GitHub release.
+
+   ```sh
+   npm install --global 'github:LerikP/opencode-context-atlas#v0.5.0'
+   ```
+
+2. Add a **Local ACP command** in T3 Code or a **Custom command** provider in
+   Paseo. Use the following command on the machine running the agent.
+
+   ```sh
+   context-atlas-acp --with-plugin
+   ```
+
+3. Select this provider in a new chat. Send a regular prompt, wait for the
+   reply, then send **`/atlas`** by itself. The reply shows the context window
+   reported by OpenCode and a separate estimate for each nonempty input
+   category. This command runs locally and makes no model request.
+
+For a development checkout, run `npm ci` there and configure the host to run
+`node /path/to/opencode-context-atlas/dist/client/acp/cli.js --with-plugin`.
+
+`--with-plugin` adds this checkout to the child process's `OPENCODE_CONFIG_CONTENT`.
+It preserves existing inline JSON settings and leaves configuration files alone.
+If you already configured this version of Atlas, omit the flag. Avoid loading
+two different versions of the plugin. `--opencode` defaults to
+`OPENCODE_V2_BINARY`, then `opencode` on PATH. The launcher appends `acp` itself.
+
+The integration applies to sessions opened through this launcher. Existing
+native-provider chats and the host's built-in panels stay unchanged. A resumed
+session needs a new model request to populate the breakdown. If OpenCode already
+advertises an `atlas` command, it takes precedence. Mixed prompts, attachments
+and commands with arguments continue to OpenCode.
+
+### Client plugins
+
+The launcher uses [ACP slash commands](https://agentclientprotocol.com/protocol/v1/slash-commands)
+and [ACP extensions](https://agentclientprotocol.com/protocol/v1/extensibility).
+Check `agentCapabilities._meta["context-atlas"].version === 1` after initialization.
+Use the **same connection** and the **ACP sessionId**. The official TypeScript
+SDK's `ClientSideConnection` works directly.
+
+```ts
+import { readAcpSummary } from "opencode-context-atlas/client"
+
+const { usage, snapshot } = await readAcpSummary(connection, sessionId)
+// usage?.used and usage?.size come from OpenCode's usage_update.
+// snapshot?.total and snapshot?.categories are estimated input counts.
+```
+
+The wire method is `_context-atlas/summary` with `{ sessionId }`. Its result is
+`{ sessionId, usage, snapshot }`. A snapshot contains `capturedAt`, `total` and
+`categories` (an array of `{ category, tokens }`). Either part can be null.
+The launcher also attaches the summary to `update._meta["context-atlas"]` on
+native `usage_update` notifications when the capture is available. Read again
+after a turn if the notification arrived first. No additional usage events
+are emitted. Provider totals and compaction decisions remain unchanged.
+
+Only the launcher opens a temporary local IPC endpoint (a Unix socket or a
+Windows named pipe). The server plugin sends session IDs, timestamps and counts
+over it. The launcher keeps at most eight snapshots in memory. It exposes no
+source names or previews. Ordinary ACP traffic still travels over stdio,
+including the user's original prompt. The host may save the `/atlas` reply
+as part of its transcript.
+
+To check the complete path with a local fixture model, run
+`OPENCODE_V2_BINARY=/path/to/opencode-v2 npm run test:acp` from the checkout.
+The test uses the real launcher, the official ACP SDK and the isolated demo
+environment. It has been exercised on macOS with OpenCode 2.4.1 and ACP v1.
 
 ## Development
 
@@ -477,11 +553,11 @@ To prepare a release, update the package, lockfile and `dist/rune/plugin.toml` v
 that change, then create and push its matching tag:
 
 ```sh
-npm version 0.4.0 --no-git-tag-version
-# Set version = "0.4.0" in dist/rune/plugin.toml as well.
+npm version 0.5.0 --no-git-tag-version
+# Set version = "0.5.0" in dist/rune/plugin.toml as well.
 # Review, commit and push the version change before tagging.
-git tag -a v0.4.0 -m 'Context Atlas v0.4.0'
-git push origin v0.4.0
+git tag -a v0.5.0 -m 'Context Atlas v0.5.0'
+git push origin v0.5.0
 ```
 
 The workflow's manual **Run workflow** action validates the supplied tag against

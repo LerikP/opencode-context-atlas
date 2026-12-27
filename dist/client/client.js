@@ -1,6 +1,7 @@
 import { atlasRpc } from "./rpc.js";
 import { capabilitiesSchema, reportSchema, snapshotUpdatedSchema, sourceSchema, summarySchema } from "./report.js";
 export * from "./report.js";
+export * from "./acp.js";
 export * from "./summary.js";
 export { categoryTotals, cellSymbol, windowMap } from "./map.js";
 export { atlasRpc };
